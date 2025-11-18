@@ -1,0 +1,168 @@
+public class Main {
+
+    public static void main(String[] args) {
+
+        SystemSimulation simulation = new SystemSimulation();
+
+        simulation.simulate(new User("StudentUser", "student"), "delete");
+        simulation.simulate(new User("TeacherUser", "teacher"), "delete");
+        simulation.simulate(new User("AdminUser", "admin"), "delete");
+    }
+}
+
+class User {
+    private final String username;
+    private final String role;
+
+    public User(String username, String role) {
+        this.username = username;
+        this.role = role.toLowerCase();
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public String getRole() {
+        return role;
+    }
+}
+
+class PermissionManager {
+
+    public boolean canView(User user) {
+        return true;
+    }
+
+    public boolean canEdit(User user) {
+        return user.getRole().equals("teacher") ||
+               user.getRole().equals("admin");
+    }
+
+    public boolean canFullAccess(User user) {
+        return user.getRole().equals("admin");
+    }
+}
+
+class SecurityLayer {
+
+    public boolean passwordCheck(String input, String realPassword) {
+        System.out.println("Checking password...");
+        if (input.equals(realPassword)) {
+            System.out.println("Password accepted");
+            return true;
+        }
+        System.out.println("Password rejected");
+        return false;
+    }
+
+    public boolean twoFactorCheck(int provided, int real) {
+        System.out.println("Performing 2FA check...");
+        System.out.println("Generated 2FA Code: " + real);
+
+        if (provided == real) {
+            System.out.println("2FA passed");
+            return true;
+        }
+        System.out.println("2FA failed");
+        return false;
+    }
+
+    public boolean intrusionDetection(String action, User user) {
+        System.out.println("Checking for intrusion...");
+
+        boolean suspicious = action.equals("delete") || action.equals("shutdown");
+
+        if (suspicious) {
+            System.out.println("Suspicious action detected");
+
+            if (user.getRole().equals("admin")) {
+                System.out.println("Admin detected suspicious action. Blocking.");
+                return false;
+            }
+        }
+
+        System.out.println("No intrusion detected");
+        return true;
+    }
+}
+
+class SystemSimulation {
+
+    private final PermissionManager pm;
+    private final SecurityLayer sl;
+
+    public SystemSimulation() {
+        pm = new PermissionManager();
+        sl = new SecurityLayer();
+    }
+
+    public void simulate(User user, String action) {
+
+        System.out.println("\n====================================");
+        System.out.println("SIMULATION FOR: " +
+                user.getUsername().toUpperCase() +
+                " (" + user.getRole().toUpperCase() + ")");
+        System.out.println("====================================");
+
+        String realPassword = "password123";
+        String inputPassword = "password123";
+        int real2FA = 246810;
+        int provided2FA = 246810;
+
+        if (!sl.passwordCheck(inputPassword, realPassword)) return;
+        if (!sl.twoFactorCheck(provided2FA, real2FA)) return;
+
+        System.out.println("Login successful");
+
+        if (!sl.intrusionDetection(action, user)) return;
+
+        System.out.println("Requested Action: " + action);
+
+        switch (action) {
+            case "view":
+                System.out.println(pm.canView(user) ? "VIEW Allowed" : "VIEW Denied");
+                break;
+
+            case "edit":
+                System.out.println(pm.canEdit(user) ? "EDIT Allowed" : "EDIT Denied");
+                break;
+
+            case "delete":
+                System.out.println(pm.canFullAccess(user) ? "DELETE Allowed" : "DELETE Denied");
+                break;
+
+            default:
+                System.out.println("Unknown action");
+        }
+
+        System.out.println("Simulation complete\n");
+
+        showActionsForRole(user.getRole());
+    }
+
+    public void showActionsForRole(String role) {
+
+        System.out.println("Actions for role: " + role.toUpperCase());
+
+        switch (role) {
+            case "student":
+                System.out.println("View: Allowed");
+                System.out.println("Edit: Denied");
+                System.out.println("Delete: Denied\n");
+                break;
+
+            case "teacher":
+                System.out.println("View: Allowed");
+                System.out.println("Edit: Allowed");
+                System.out.println("Delete: Denied\n");
+                break;
+
+            case "admin":
+                System.out.println("View: Allowed");
+                System.out.println("Edit: Allowed");
+                System.out.println("Delete: Allowed\n");
+                break;
+        }
+    }
+}
